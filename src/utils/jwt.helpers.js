@@ -1,16 +1,29 @@
-import jwt from 'jsonwebtoken'
-import dotenv from 'dotenv'
+import jwt from 'jsonwebtoken';
+import dotenv from 'dotenv';
 
-dotenv.config()
+dotenv.config();
 
-function jwtTokens({user_id, user_name, user_email}) {
-    const user = {user_id, user_name, user_email}
+function jwtTokens({ _id, user_name, user_email, user_role }) {
+    const user = {
+        user_id: _id.toString(),
+        user_name,
+        user_email,
+        user_role
+    };
 
-    const accessToken = jwt.sign(user, process.env.ACCESS_TOKEN_SECRET, {expiresIn: '15m'})
+    const accessToken = jwt.sign(
+        user,
+        process.env.ACCESS_TOKEN_SECRET,
+        { expiresIn: '15m' }
+    );
 
-    const refreshToken = jwt.sign(user, process.env.REFRESH_TOKEN_SECRET, {expiresIn: '14days'})
+    const refreshToken = jwt.sign(
+        user,
+        process.env.REFRESH_TOKEN_SECRET,
+        { expiresIn: '14d' }
+    );
 
-    return ({accessToken, refreshToken})
+    return { accessToken, refreshToken };
 }
 
-export {jwtTokens}
+export { jwtTokens };

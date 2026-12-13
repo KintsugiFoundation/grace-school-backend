@@ -1,37 +1,73 @@
+
+import fs from "node:fs/promises";
+import path from "node:path";
+
 import {
   createGalleryService,
   deleteGalleryService,
   getAllCategoriesWithGalleriesService,
   getAllGalleriesService,
   getGalleryByIdService,
+  getPublicGalleriesService,
   updateGalleryService,
-} from "./../models/gallery.model.js";
-import handleResponse from "./../utils/handleResponse.js";
+} from "../models/gallery.model.js";
+
+import handleResponse from "../utils/handleResponse.js";
+
+const removeUploadedFile = async (filePath) => {
+  if (!filePath) return;
+
+  try {
+    await fs.unlink(path.resolve(filePath));
+  } catch (error) {
+    if (error.code !== "ENOENT") {
+      console.error("Gallery file cleanup failed:", error.message);
+    }
+  }
+};
+
+export const getPublicGallery = async (req, res, next) => {
+  try {
+    const images = await getPublicGalleriesService();
+
+    return handleResponse(
+      res,
+      200,
+      "Gallery fetched successfully",
+      images
+    );
+  } catch (error) {
+    next(error);
+  }
+};
 
 export const createGallery = async (req, res, next) => {
   try {
-    // console.log("Req body",req.body);
     const { categoryId } = req.body;
-    
+
     if (!req.file) {
       return handleResponse(res, 400, "Gallery image is required");
     }
 
     if (!categoryId) {
-      // Delete uploaded file if categoryId is missing
-      fs.unlinkSync(req.file.path);
+      await removeUploadedFile(req.file.path);
+
       return handleResponse(res, 400, "Category ID is required");
     }
 
-    const gallery = req.file.path;
+    const gallery = await createGalleryService(
+      categoryId,
+      req.file.path
+    );
 
-    const newGallery = await createGalleryService(categoryId, gallery);
-    handleResponse(res, 200, "Gallery successfully created", newGallery);
+    return handleResponse(
+      res,
+      201,
+      "Gallery successfully created",
+      gallery
+    );
   } catch (error) {
-        console.log(error)
-    if (req.file) {
-            fs.unlinkSync(req.file.path);
-        }
+    await removeUploadedFile(req.file?.path);
     next(error);
   }
 };
@@ -40,41 +76,48 @@ export const getAllGalleries = async (req, res, next) => {
   try {
     const galleries = await getAllGalleriesService();
 
-    if (galleries.length === 0)
-      return handleResponse(res, 404, "No gallery found");
-
-    handleResponse(res, 201, "Galleries fetched successfully", galleries);
+    return handleResponse(
+      res,
+      200,
+      "Galleries fetched successfully",
+      galleries || []
+    );
   } catch (error) {
     next(error);
   }
 };
 
 export const getCategoriesWithGalleries = async (req, res, next) => {
-    try {
-        const categoriesWithGalleries = await getAllCategoriesWithGalleriesService();
-        
-        if (categoriesWithGalleries.length === 0) {
-            return handleResponse(res, 404, "No categories found");
-        }
+  try {
+    const categories = await getAllCategoriesWithGalleriesService();
 
-        handleResponse(res, 200, "Categories with galleries fetched successfully", categoriesWithGalleries);
-    } catch (error) {
-        next(error);
-    }
+    return handleResponse(
+      res,
+      200,
+      "Categories fetched successfully",
+      categories || []
+    );
+  } catch (error) {
+    next(error);
+  }
 };
 
 export const getGalleryById = async (req, res, next) => {
   try {
     const { id } = req.params;
 
-    if (!id) return handleResponse(res, 501, "Gallery id not found");
-
     const gallery = await getGalleryByIdService(id);
 
-    if (gallery.length === 0)
+    if (!gallery) {
       return handleResponse(res, 404, "Gallery not found");
+    }
 
-    handleResponse(res, 201, "Gallery fetched successfully", gallery);
+    return handleResponse(
+      res,
+      200,
+      "Gallery fetched successfully",
+      gallery
+    );
   } catch (error) {
     next(error);
   }
@@ -83,12 +126,40 @@ export const getGalleryById = async (req, res, next) => {
 export const updateGallery = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { categoryId, gallery } = req.body;
+    const { categoryId } = req.body;
 
-    const updatedGallery = await updateGalleryService(categoryId, gallery, id);
+    if (!categoryId) {
+      await removeUploadedFile(req.file?.path);
 
-    handleResponse(res, 201, "Gallery updated successfully", updatedGallery);
+      return handleResponse(res, 400, "Category ID is required");
+    }
+
+    const existingGallery = await getGalleryByIdService(id);
+
+    if (!existingGallery) {
+      await removeUploadedFile(req.file?.path);
+
+      return handleResponse(res, 404, "Gallery not found");
+    }
+
+    const updatedGallery = await updateGalleryService(
+      categoryId,
+      req.file?.path,
+      id
+    );
+
+    if (req.file && existingGallery.gallery) {
+      await removeUploadedFile(existingGallery.gallery);
+    }
+
+    return handleResponse(
+      res,
+      200,
+      "Gallery updated successfully",
+      updatedGallery
+    );
   } catch (error) {
+    await removeUploadedFile(req.file?.path);
     next(error);
   }
 };
@@ -99,7 +170,18 @@ export const deleteGallery = async (req, res, next) => {
 
     const deletedGallery = await deleteGalleryService(id);
 
-    handleResponse(res, 201, "Gallery deleted successfully", deletedGallery);
+    if (!deletedGallery) {
+      return handleResponse(res, 404, "Gallery not found");
+    }
+
+    await removeUploadedFile(deletedGallery.gallery);
+
+    return handleResponse(
+      res,
+      200,
+      "Gallery deleted successfully",
+      deletedGallery
+    );
   } catch (error) {
     next(error);
   }
