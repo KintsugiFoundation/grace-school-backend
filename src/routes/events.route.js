@@ -1,21 +1,19 @@
-import express from 'express'
-import {createEvent, deleteEvent, getAllEvents, getEventById, updateEVent} from './../controllers/event.controller.js'
+// routes/events.route.js
+import { Router } from 'express';
+import { verifyWorkspaceToken } from '../middlewares/authorization.js';
+import {
+    createEvent, getAllEvents, getPublicEvents, getEventById, updateEVent, deleteEvent
+} from '../controllers/event.controller.js';
 
-const router = express.Router()
+const router = Router();
 
-// Create event route 
-router.post('/create-event', createEvent)
+// Public route (marketing site). MUST stay above '/:id', or "public" is read as an id.
+router.get('/public', getPublicEvents);
 
-// get all events route
-router.get("/get-all-events", getAllEvents) 
+router.get('/', verifyWorkspaceToken(), getAllEvents);
+router.get('/:id', verifyWorkspaceToken(), getEventById);
+router.post('/', verifyWorkspaceToken(['admin', 'editor']), createEvent);
+router.put('/:id', verifyWorkspaceToken(['admin', 'editor']), updateEVent);
+router.delete('/:id', verifyWorkspaceToken(['admin']), deleteEvent);
 
-// get event by id
-router.get("/get-event/:id", getEventById) 
-
-// Update event
-router.patch("/update-event/:id", updateEVent) 
-
-// Delete event
-router.delete("/delete-event/:id", deleteEvent) 
-
-export default router
+export default router;

@@ -13,6 +13,14 @@ const eventSchema = new mongoose.Schema({
         type: String,
         required: true
     },
+    event_location:    { 
+        type: String, default: "", 
+        trim: true 
+    },
+    event_description: { 
+        type: String, default: "", 
+        trim: true 
+    },
     event_endDate: {
         type: String,
         required: true
