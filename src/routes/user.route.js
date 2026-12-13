@@ -2,7 +2,7 @@ import express from 'express'
 import { createUser, deleteUser, getAllUsers, getUserByEmail, getUserById, loginUser, updateUser } from '../controllers/user.controller.js'
 import validateUser from '../middlewares/inputValidator.js'
 import validateLogin from '../middlewares/loginValidator.js'
-import { authenticateToken } from '../middlewares/authorization.js'
+import { verifyWorkspaceToken } from '../middlewares/authorization.js'
 
 import {jwtTokens} from './../utils/jwt.helpers.js'
 import dotenv from 'dotenv'
@@ -13,10 +13,10 @@ dotenv.config()
 const router = express.Router()
 
 // Signup route
-router.post('/add-user', validateUser, createUser )
+//router.post('/add-user', validateUser, createUser )
 
 // Login route
-router.post('/login', validateLogin, loginUser )
+//router.post('/login', validateLogin, loginUser )
 
 /** Clears the refresh token cookie and logs the user out */
 router.delete('/logout', (req, res) => {
@@ -30,7 +30,7 @@ router.delete('/logout', (req, res) => {
 })
 
 // Get all users by id route
-router.get('/get-all-users', authenticateToken, getAllUsers )
+router.get('/get-all-users', verifyWorkspaceToken, getAllUsers )
 
 // Get user by id route
 router.get('/get-user-by-id/:id', getUserById )
